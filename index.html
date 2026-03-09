@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The High-Performance Human</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a25;
+    --border: #2a2a3a;
+    --accent: #7c6af7;
+    --accent2: #4ecdc4;
+    --accent3: #f7c948;
+    --accent4: #ff6b6b;
+    --text: #e8e8f0;
+    --text-dim: #7a7a8c;
+    --text-muted: #444455;
+    --green: #56d080;
+    --orange: #f0834e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid noise background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(124, 106, 247, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124, 106, 247, 0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    padding: 60px 0 40px;
+    text-align: center;
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(124, 106, 247, 0.12);
+    border: 1px solid rgba(124, 106, 247, 0.3);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-family: 'Clash Display', sans-serif;
+    font-size: clamp(40px, 6vw, 72px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff 0%, #7c6af7 50%, #4ecdc4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 16px;
+  }
+
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 17px;
+    max-width: 560px;
+    margin: 0 auto 40px;
+    font-weight: 300;
+  }
+
+  .experts-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 60px;
+  }
+
+  .expert-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    transition: all 0.2s;
+  }
+  .expert-pill:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ─── TABS ─── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 32px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    flex-shrink: 0;
+    padding: 10px 20px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* ─── PANELS ─── */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── TIMELINE ─── */
+  .timeline {
+    position: relative;
+    padding-left: 0;
+  }
+
+  .timeline-phase {
+    margin-bottom: 32px;
+  }
+
+  .phase-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    padding-left: 4px;
+  }
+
+  .timeline-items {
+    display: grid;
+    gap: 8px;
+  }
+
+  .timeline-item {
+    display: grid;
+    grid-template-columns: 100px 1fr auto;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    transition: border-color 0.2s;
+  }
+  .timeline-item:hover { border-color: rgba(124, 106, 247, 0.4); }
+
+  .t-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .t-activity {
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 400;
+  }
+
+  .t-science {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: right;
+    max-width: 200px;
+  }
+
+  .t-tag {
+    display: inline-block;
+    font-size: 18px;
+  }
+
+  /* ─── CHECKLIST ─── */
+  .checklist-section {
+    margin-bottom: 28px;
+  }
+
+  .section-heading {
+    font-family: 'Clash Display', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-heading::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .check-items { display: grid; gap: 6px; }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .check-item:hover { border-color: var(--border); background: var(--surface2); }
+  .check-item.checked {
+    background: rgba(86, 208, 128, 0.06);
+    border-color: rgba(86, 208, 128, 0.25);
+  }
+  .check-item.checked .check-label { color: var(--text-dim); text-decoration: line-through; }
+
+  .check-box {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    font-size: 11px;
+  }
+  .check-item.checked .check-box {
+    background: var(--green);
+    border-color: var(--green);
+    color: #000;
+  }
+
+  .check-label {
+    font-size: 14px;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .check-source {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .progress-bar-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+  .progress-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  /* ─── CARDS GRID ─── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .card:hover { border-color: rgba(124, 106, 247, 0.3); transform: translateY(-2px); }
+
+  .card-icon { font-size: 24px; margin-bottom: 12px; }
+  .card-title {
+    font-family: 'Clash Display', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .card-desc { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
+  .card-source {
+    margin-top: 12px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    opacity: 0.7;
+  }
+
+  /* ─── TABLE ─── */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 24px;
+    font-size: 13px;
+  }
+  .data-table th {
+    text-align: left;
+    padding: 10px 16px;
+    background: var(--surface);
+    color: var(--text-dim);
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(42, 42, 58, 0.5);
+    color: var(--text);
+    vertical-align: top;
+  }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .data-table td:first-child { color: var(--accent2); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .pill-green { background: rgba(86, 208, 128, 0.12); color: var(--green); }
+  .pill-yellow { background: rgba(247, 201, 72, 0.12); color: var(--accent3); }
+  .pill-red { background: rgba(255, 107, 107, 0.12); color: var(--accent4); }
+  .pill-purple { background: rgba(124, 106, 247, 0.12); color: var(--accent); }
+
+  /* ─── WEEK GRID ─── */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .day-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 10px;
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .day-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  .day-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .day-icon { font-size: 22px; margin-bottom: 8px; }
+
+  .day-type {
+    font-size: 11px;
+    color: var(--text);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  .day-activities {
+    list-style: none;
+    font-size: 10px;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+
+  /* ─── SUPP STACK ─── */
+  .timing-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .timing-header {
+    padding: 12px 18px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-family: 'Clash Display', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .timing-items { padding: 8px; }
+
+  .supp-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .supp-row:hover { background: rgba(255,255,255,0.03); }
+
+  .supp-name { font-size: 14px; color: var(--text); font-weight: 400; }
+  .supp-dose {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent3);
+  }
+  .supp-purpose { font-size: 12px; color: var(--text-dim); text-align: right; }
+
+  /* ─── FOOTER ─── */
+  footer {
+    text-align: center;
+    padding: 40px 0 60px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    .timeline-item { grid-template-columns: 80px 1fr; }
+    .t-science { display: none; }
+    .week-grid { grid-template-columns: repeat(4, 1fr); }
+    .day-card:nth-child(n+5) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="badge">Capstone Project v1.0</div>
+    <h1>The High-Performance<br>Human</h1>
+    <p class="subtitle">A science-based daily operating system for working professionals. Built on evidence, designed for real life.</p>
+    <div class="experts-strip">
+      <div class="expert-pill">Dr. Andrew Huberman</div>
+      <div class="expert-pill">Dr. Peter Attia</div>
+      <div class="expert-pill">Dr. Matthew Walker</div>
+      <div class="expert-pill">Dr. Rhonda Patrick</div>
+      <div class="expert-pill">Dr. Eric Berg</div>
+      <div class="expert-pill">Ali Abdaal</div>
+      <div class="expert-pill">James Clear</div>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('schedule', this)">📅 Daily Schedule</button>
+    <button class="tab" onclick="switchTab('checklist', this)">✅ Checklist</button>
+    <button class="tab" onclick="switchTab('weekly', this)">📆 Weekly Plan</button>
+    <button class="tab" onclick="switchTab('nutrition', this)">🥗 Nutrition</button>
+    <button class="tab" onclick="switchTab('workout', this)">💪 Workout</button>
+    <button class="tab" onclick="switchTab('supplements', this)">💊 Supplements</button>
+  </div>
+
+  <!-- PANEL: SCHEDULE -->
+  <div id="panel-schedule" class="panel active">
+
+    <div class="timeline">
+      <div class="timeline-phase">
+        <div class="phase-label">🌅 Phase 1 — Biological Activation (06:30–09:00)</div>
+        <div class="timeline-items">
+          <div class="timeline-item">
+            <div class="t-time">06:30</div>
+            <div><div class="t-activity">💧 Wake up · 500ml water + electrolytes</div></div>
+            <div class="t-science">Rehydrate brain after 8hrs</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">06:45</div>
+            <div><div class="t-activity">☀️ Morning sunlight — 10 min outdoors</div></div>
+            <div class="t-science">Huberman: Locks circadian clock</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">07:00</div>
+            <div><div class="t-activity">🚶 Light walk or movement</div></div>
+            <div class="t-science">Zone 2 baseline; cortisol activation</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">07:30</div>
+            <div><div class="t-activity">🧊 Cold shower (2–3 min)</div></div>
+            <div class="t-science">+250% dopamine baseline</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">08:00</div>
+            <div><div class="t-activity">🏢 Arrive work — water only, NO coffee yet</div></div>
+            <div class="t-science">Let adenosine clear naturally</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-phase">
+        <div class="phase-label">🧠 Phase 2 — Deep Work (09:30–12:00)</div>
+        <div class="timeline-items">
+          <div class="timeline-item">
+            <div class="t-time">09:30</div>
+            <div><div class="t-activity">☕ First coffee + Deep Work Block 1 (90 min)</div></div>
+            <div class="t-science">Caffeine peaks when adenosine is cleared</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">11:00</div>
+            <div><div class="t-activity">👁️ Break — stand up, look 20m away for 20 sec</div></div>
+            <div class="t-science">Eye strain relief; ultradian reset</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">11:15</div>
+            <div><div class="t-activity">🧠 Deep Work Block 2 or collaborative work</div></div>
+            <div class="t-science">Second ultradian performance peak</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-phase">
+        <div class="phase-label">🔄 Phase 3 — Recovery & Reset (12:00–14:00)</div>
+        <div class="timeline-items">
+          <div class="timeline-item">
+            <div class="t-time">12:00</div>
+            <div><div class="t-activity">🥗 Low-carb lunch (protein + veg + fat)</div></div>
+            <div class="t-science">Berg: Prevents post-lunch insulin crash</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">13:00</div>
+            <div><div class="t-activity">😴 10-min NSDR / Yoga Nidra</div></div>
+            <div class="t-science">Huberman: Dopamine reset = 2hr nap benefit</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">13:30</div>
+            <div><div class="t-activity">📬 Admin, emails, meetings</div></div>
+            <div class="t-science">Energy trough → low-cognition tasks</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-phase">
+        <div class="phase-label">💪 Phase 4 — Physical Peak (17:00–19:00)</div>
+        <div class="timeline-items">
+          <div class="timeline-item">
+            <div class="t-time">17:00</div>
+            <div><div class="t-activity">🏁 End of workday</div></div>
+            <div class="t-science"></div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">17:30</div>
+            <div><div class="t-activity">🏋️ Exercise — 30–45 min (Gym or Zone 2)</div></div>
+            <div class="t-science">Attia: Peak muscle strength; cortisol dump</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">18:30</div>
+            <div><div class="t-activity">❤️ Family time begins — phone away</div></div>
+            <div class="t-science">Oxytocin + serotonin recovery</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-phase">
+        <div class="phase-label">🌙 Phase 5 — Wind-Down (19:00–22:00)</div>
+        <div class="timeline-items">
+          <div class="timeline-item">
+            <div class="t-time">19:00</div>
+            <div><div class="t-activity">🍚 Dinner with family (carbs OK here)</div></div>
+            <div class="t-science">Tryptophan → Serotonin → Melatonin pathway</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">21:00</div>
+            <div><div class="t-activity">📵 Digital Sunset — dim all lights</div></div>
+            <div class="t-science">Walker: Blue light cuts melatonin by 50%</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">21:30</div>
+            <div><div class="t-activity">🛁 Warm shower or bath</div></div>
+            <div class="t-science">Core temp drop triggers sleep onset</div>
+          </div>
+          <div class="timeline-item">
+            <div class="t-time">22:00</div>
+            <div><div class="t-activity">😴 Sleep — room &lt;20°C, dark, quiet</div></div>
+            <div class="t-science">Memory consolidation; cellular repair</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: CHECKLIST -->
+  <div id="panel-checklist" class="panel">
+    <div class="progress-bar-wrap">
+      <div style="font-size:13px;color:var(--text-dim)">Today's Progress</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-text" id="progressText">0 / 0</div>
+    </div>
+
+    <div id="checklist-container"></div>
+  </div>
+
+  <!-- PANEL: WEEKLY -->
+  <div id="panel-weekly" class="panel">
+    <div class="week-grid">
+      <div class="day-card">
+        <div class="day-name">MON</div>
+        <div class="day-icon">💪</div>
+        <div class="day-type">Strength</div>
+        <ul class="day-activities">
+          <li>Upper body</li><li>Push + Pull</li><li>Carry</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-name">TUE</div>
+        <div class="day-icon">🫀</div>
+        <div class="day-type">Zone 2</div>
+        <ul class="day-activities">
+          <li>40 min cardio</li><li>Walk/Bike</li><li>120-140 BPM</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-name">WED</div>
+        <div class="day-icon">🔄</div>
+        <div class="day-type">Recovery</div>
+        <ul class="day-activities">
+          <li>Mobility</li><li>Stretching</li><li>NSDR</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-name">THU</div>
+        <div class="day-icon">💪</div>
+        <div class="day-type">Strength</div>
+        <ul class="day-activities">
+          <li>Lower body</li><li>Squat + Hinge</li><li>Hip Thrust</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-name">FRI</div>
+        <div class="day-icon">🫀</div>
+        <div class="day-type">Zone 2</div>
+        <ul class="day-activities">
+          <li>40 min cardio</li><li>Swim/Row</li><li>Conversational</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-name">SAT</div>
+        <div class="day-icon">🌿</div>
+        <div class="day-type">Family</div>
+        <ul class="day-activities">
+          <li>Long hike</li><li>Sauna</li><li>Social</li>
+        </ul>
+      </div>
+      <div class="day-card">
+        <div class="day-name">SUN</div>
+        <div class="day-icon">🧘</div>
+        <div class="day-type">Reset</div>
+        <ul class="day-activities">
+          <li>No alarm</li><li>Meal prep</li><li>Week review</li>
+        </ul>
+      </div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Day</th><th>Morning</th><th>Evening Activity</th><th>Focus</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Monday</td><td>Sunlight + Cold shower</td><td>Upper Strength 45 min</td><td><span class="pill pill-purple">Strength</span></td></tr>
+        <tr><td>Tuesday</td><td>Sunlight + Walk 20 min</td><td>Zone 2 Cardio 40 min</td><td><span class="pill pill-green">Endurance</span></td></tr>
+        <tr><td>Wednesday</td><td>Sunlight + Mobility work</td><td>Rest or light walk</td><td><span class="pill pill-yellow">Recovery</span></td></tr>
+        <tr><td>Thursday</td><td>Sunlight + Cold shower</td><td>Lower Strength 45 min</td><td><span class="pill pill-purple">Strength</span></td></tr>
+        <tr><td>Friday</td><td>Sunlight + Walk 20 min</td><td>Zone 2 Cardio 40 min</td><td><span class="pill pill-green">Endurance</span></td></tr>
+        <tr><td>Saturday</td><td>Long outdoor walk / hike</td><td>Family + Sauna (optional)</td><td><span class="pill pill-red">Connection</span></td></tr>
+        <tr><td>Sunday</td><td>Slow morning — no alarm</td><td>Meal prep + Week planning</td><td><span class="pill pill-yellow">Reset</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PANEL: NUTRITION -->
+  <div id="panel-nutrition" class="panel">
+    <div class="cards-grid">
+      <div class="card">
+        <div class="card-icon">⏰</div>
+        <div class="card-title">Eating Window</div>
+        <div class="card-desc">16:8 Intermittent Fasting — eat between 12:00 PM and 8:00 PM. Fasted mornings sharpen focus via elevated BDNF.</div>
+        <div class="card-source">Dr. Jason Fung + Dr. Eric Berg</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🥗</div>
+        <div class="card-title">The Anti-Crash Lunch</div>
+        <div class="card-desc">50% vegetables + 30% protein + 20% healthy fat. Zero white rice or bread at midday. Prevents 2PM brain fog.</div>
+        <div class="card-source">Dr. Eric Berg</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🍚</div>
+        <div class="card-title">The Recovery Dinner</div>
+        <div class="card-desc">Complex carbs (brown rice, sweet potato) + protein + vegetables. Carbs → serotonin → melatonin for deeper sleep.</div>
+        <div class="card-source">Huberman + Walker</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">💧</div>
+        <div class="card-title">Hydration Protocol</div>
+        <div class="card-desc">500ml + sea salt on waking. 2–3L total throughout the day. Stop caffeine by 1PM. No alcohol within 3hrs of sleep.</div>
+        <div class="card-source">Dr. Rhonda Patrick</div>
+      </div>
+    </div>
+
+    <table class="data-table">
+      <thead><tr><th>Meal</th><th>What to Eat</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Lunch 12:00</td><td>Grilled salmon / chicken + salad greens + avocado</td><td>Stable blood sugar — no crash</td></tr>
+        <tr><td>Dinner 19:00</td><td>Brown rice / sweet potato + fish + steamed veg</td><td>Tryptophan → melatonin for sleep</td></tr>
+        <tr><td>Snacks</td><td>Handful of walnuts, hard-boiled eggs, dark chocolate 85%+</td><td>Brain health, sustained energy</td></tr>
+        <tr><td>❌ Avoid at lunch</td><td>White rice, white bread, pasta, bubble tea, fried food</td><td>Insulin spike → brain fog</td></tr>
+        <tr><td>❌ Avoid at night</td><td>Alcohol, caffeine after 1PM, heavy meals after 8PM</td><td>Disrupts sleep architecture</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PANEL: WORKOUT -->
+  <div id="panel-workout" class="panel">
+    <div class="cards-grid">
+      <div class="card">
+        <div class="card-icon">🫀</div>
+        <div class="card-title">Zone 2 Cardio</div>
+        <div class="card-desc">3–4x per week, 30–45 min. Heart rate 60–70% of max. You can still hold a conversation. Builds mitochondria and longevity.</div>
+        <div class="card-source">Dr. Peter Attia</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🏋️</div>
+        <div class="card-title">Strength Training</div>
+        <div class="card-desc">2x per week, 30–45 min. Upper/Lower split. Focus on compound movements: squat, hinge, push, pull, carry.</div>
+        <div class="card-source">Dr. Peter Attia + Huberman</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🧘</div>
+        <div class="card-title">Recovery Work</div>
+        <div class="card-desc">Mobility, stretching, NSDR. Sauna 20 min after workout when available. Cold shower in the morning (not post-lifting).</div>
+        <div class="card-source">Dr. Rhonda Patrick</div>
+      </div>
+    </div>
+
+    <table class="data-table">
+      <thead><tr><th>Exercise</th><th>Sets × Reps</th><th>Muscle Group</th><th>Day</th></tr></thead>
+      <tbody>
+        <tr><td>Push-up / Bench Press</td><td>3 × 10–12</td><td>Chest, Shoulders, Triceps</td><td><span class="pill pill-purple">MON</span></td></tr>
+        <tr><td>Dumbbell Row / Pull-up</td><td>3 × 8–10</td><td>Back, Biceps</td><td><span class="pill pill-purple">MON</span></td></tr>
+        <tr><td>Overhead Press</td><td>3 × 8–10</td><td>Shoulders, Core</td><td><span class="pill pill-purple">MON</span></td></tr>
+        <tr><td>Farmer's Carry</td><td>2 × 30m</td><td>Grip, Core, Full body</td><td><span class="pill pill-purple">MON</span></td></tr>
+        <tr><td>Goblet Squat</td><td>3 × 8–10</td><td>Quads, Glutes, Core</td><td><span class="pill pill-red">THU</span></td></tr>
+        <tr><td>Romanian Deadlift</td><td>3 × 8–10</td><td>Hamstrings, Glutes, Back</td><td><span class="pill pill-red">THU</span></td></tr>
+        <tr><td>Hip Thrust</td><td>3 × 12</td><td>Glutes</td><td><span class="pill pill-red">THU</span></td></tr>
+        <tr><td>Walking Lunges</td><td>2 × 10 each</td><td>Legs, Balance</td><td><span class="pill pill-red">THU</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PANEL: SUPPLEMENTS -->
+  <div id="panel-supplements" class="panel">
+    <div class="timing-block">
+      <div class="timing-header">🌅 Morning (with breakfast)</div>
+      <div class="timing-items">
+        <div class="supp-row"><div class="supp-name">Vitamin D3</div><div class="supp-dose">2,000–5,000 IU</div><div class="supp-purpose">Immunity, testosterone, mood</div></div>
+        <div class="supp-row"><div class="supp-name">Vitamin K2 (MK-7)</div><div class="supp-dose">100 mcg</div><div class="supp-purpose">Directs calcium to bones</div></div>
+        <div class="supp-row"><div class="supp-name">Omega-3 (Fish Oil)</div><div class="supp-dose">2–3g EPA+DHA</div><div class="supp-purpose">Brain membrane, inflammation</div></div>
+        <div class="supp-row"><div class="supp-name">Creatine Monohydrate</div><div class="supp-dose">5g</div><div class="supp-purpose">Cognitive energy + muscle</div></div>
+      </div>
+    </div>
+
+    <div class="timing-block">
+      <div class="timing-header">🧠 Pre-Work (optional, cognitive boost)</div>
+      <div class="timing-items">
+        <div class="supp-row"><div class="supp-name">Alpha-GPC</div><div class="supp-dose">300mg</div><div class="supp-purpose">Choline → focus + memory</div></div>
+        <div class="supp-row"><div class="supp-name">L-Tyrosine</div><div class="supp-dose">500mg</div><div class="supp-purpose">Dopamine precursor → sustained focus</div></div>
+      </div>
+    </div>
+
+    <div class="timing-block">
+      <div class="timing-header">🍽️ With Dinner</div>
+      <div class="timing-items">
+        <div class="supp-row"><div class="supp-name">Zinc</div><div class="supp-dose">15–30mg</div><div class="supp-purpose">Testosterone, immune function</div></div>
+        <div class="supp-row"><div class="supp-name">Vitamin C</div><div class="supp-dose">500–1,000mg</div><div class="supp-purpose">Antioxidant, immune support</div></div>
+      </div>
+    </div>
+
+    <div class="timing-block">
+      <div class="timing-header">🌙 Before Bed (30–60 min)</div>
+      <div class="timing-items">
+        <div class="supp-row"><div class="supp-name">Magnesium Threonate or Glycinate</div><div class="supp-dose">300–400mg</div><div class="supp-purpose">Deep sleep, nervous system</div></div>
+        <div class="supp-row"><div class="supp-name">Apigenin</div><div class="supp-dose">50mg</div><div class="supp-purpose">Mild anxiolytic, cortisol reduction</div></div>
+        <div class="supp-row"><div class="supp-name">L-Theanine</div><div class="supp-dose">100–200mg</div><div class="supp-purpose">Smooth sleep onset, calm mind</div></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    The High-Performance Human Capstone · MIT License · Built on evidence, designed for real life
+  </footer>
+</div>
+
+<script>
+  function switchTab(id, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('panel-' + id).classList.add('active');
+  }
+
+  // ─── Checklist Data ───
+  const checklistData = [
+    {
+      section: "🌅 Morning Activation",
+      items: [
+        { label: "Morning sunlight — 10 min outdoors", source: "Huberman" },
+        { label: "500ml water + pinch of sea salt", source: "Patrick" },
+        { label: "No phone for first 30 minutes", source: "Huberman" },
+        { label: "Cold shower (2 min) or light movement", source: "Huberman" },
+      ]
+    },
+    {
+      section: "☕ Caffeine Protocol",
+      items: [
+        { label: "No caffeine until 90 min after waking", source: "Huberman" },
+        { label: "Last coffee before 1:00 PM", source: "Walker" },
+      ]
+    },
+    {
+      section: "🧠 Work & Focus",
+      items: [
+        { label: "Set 1 'Daily Highlight' task", source: "Ali Abdaal" },
+        { label: "90-min Deep Work block completed", source: "Huberman" },
+        { label: "No social media during work hours", source: "Huberman" },
+        { label: "10-min NSDR / rest after lunch", source: "Huberman" },
+      ]
+    },
+    {
+      section: "🥗 Nutrition",
+      items: [
+        { label: "Low-carb lunch (protein + veg + fat)", source: "Dr. Berg" },
+        { label: "Drank 2L+ water today", source: "Patrick" },
+        { label: "Dinner includes complex carbs", source: "Huberman" },
+        { label: "Last meal 3 hrs before bed", source: "Walker" },
+      ]
+    },
+    {
+      section: "💪 Movement",
+      items: [
+        { label: "30+ min exercise (Zone 2 or Strength)", source: "Attia" },
+        { label: "Stood up / moved every 60 min at work", source: "Attia" },
+        { label: "7,000+ steps today", source: "Attia" },
+      ]
+    },
+    {
+      section: "❤️ Family & Connection",
+      items: [
+        { label: "Phone away during dinner", source: "Huberman" },
+        { label: "20+ min of undivided family time", source: "General" },
+      ]
+    },
+    {
+      section: "🌙 Evening Wind-Down",
+      items: [
+        { label: "Lights dimmed after 8:00 PM", source: "Walker" },
+        { label: "Screens off by 9:00 PM (or blue light glasses)", source: "Huberman" },
+        { label: "Warm shower/bath before bed", source: "Walker" },
+        { label: "Bedroom: dark, cool, quiet", source: "Walker" },
+      ]
+    },
+  ];
+
+  let checkedItems = {};
+
+  function buildChecklist() {
+    const container = document.getElementById('checklist-container');
+    container.innerHTML = '';
+    let totalItems = 0;
+
+    checklistData.forEach((section, si) => {
+      const sec = document.createElement('div');
+      sec.className = 'checklist-section';
+
+      const heading = document.createElement('div');
+      heading.className = 'section-heading';
+      heading.textContent = section.section;
+      sec.appendChild(heading);
+
+      const items = document.createElement('div');
+      items.className = 'check-items';
+
+      section.items.forEach((item, ii) => {
+        const id = `${si}-${ii}`;
+        totalItems++;
+        const row = document.createElement('div');
+        row.className = 'check-item' + (checkedItems[id] ? ' checked' : '');
+        row.innerHTML = `
+          <div class="check-box">${checkedItems[id] ? '✓' : ''}</div>
+          <div class="check-label">${item.label}</div>
+          <div class="check-source">${item.source}</div>
+        `;
+        row.addEventListener('click', () => {
+          checkedItems[id] = !checkedItems[id];
+          buildChecklist();
+        });
+        items.appendChild(row);
+      });
+
+      sec.appendChild(items);
+      container.appendChild(sec);
+    });
+
+    const checked = Object.values(checkedItems).filter(Boolean).length;
+    document.getElementById('progressFill').style.width = `${(checked / totalItems) * 100}%`;
+    document.getElementById('progressText').textContent = `${checked} / ${totalItems}`;
+  }
+
+  buildChecklist();
+</script>
+</body>
+</html>
